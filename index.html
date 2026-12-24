@@ -269,8 +269,11 @@ var filters = {
   RV: { bathAndPower: false, bath: false, power: false, other: false },
   HS: { priceUnder1000: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false, 10: false, 11: false, 12: false, 13: false, 15: false },
   CAMP: { auto: false, other: false, cand: false },
-  VAN: { OB: false, SH: false, SH3: false, PA: false, WA: false, SH2_2: false, SH2_1: false, SH2_0: false, STAY: false, KOHO: false }
+  VAN: { OB: false, SH: false, SH3: false, PA: false, WA: false, SH2_2: false, SH2_1: false, SH2_0: false, STAY: false, KOHO: false },
+  OTHER: { WC: false }
 };
+// 公衆トイレは件数が多いので、この拡大率以上でだけ出す
+var WC_SHOW_ZOOM = 12;
 
 // 展望台：トイレ500m以内フィルター
 var obToiletFilter = false;
@@ -306,6 +309,7 @@ const MARKER_COLORS = {
   'SH3':  '#FFD54F',
   'PA':   '#B0BEC5',
   'WA':   '#80DEEA',
+  'WC':   '#90CAF9',
   'KOHO': '#FFF176'
 };
 
@@ -665,11 +669,12 @@ function buildUI() {
     '<button class="filter-btn" id="fpKOHO">🔖車泊候補</button>' +
     '</div></div>';
 
-  // 駐車規制（警視庁 時間制限駐車区間）
+  // その他（駐車メーター＝警視庁 時間制限駐車区間、公衆トイレ＝23区）
   fpContent.innerHTML += '<div class="category-section" style="border-top:none;">' +
-    '<div class="category-title"><span class="category-icon">🅿️</span>駐車規制（東京都）</div>' +
+    '<div class="category-title"><span class="category-icon">📌</span>その他</div>' +
     '<div class="filter-row">' +
-    '<button class="filter-btn" id="fpPMETER">🔵🟢メーター/チケット</button>' +
+    '<button class="filter-btn" id="fpPMETER">🔵🟢メーター</button>' +
+    '<button class="filter-btn" id="fpWC">🚻トイレ</button>' +
     '</div></div>';
 
   const bsBody = document.getElementById('bsBody');
@@ -929,6 +934,12 @@ function setupEventListeners() {
     updateParkingMeterVisibility();
   });
 
+  $btn('WC', function() {
+    filters.OTHER.WC = !filters.OTHER.WC;
+    updateFilterUI();
+    updateMarkers();
+  });
+
   // トップメニュー全選択
   $btn('BtnAll', function() {
     isAllSelected = !isAllSelected;
@@ -1087,6 +1098,7 @@ function updateFilterUI() {
 
   // 駐車規制
   $tog('PMETER', showParkingMeter);
+  $tog('WC', filters.OTHER.WC);
 
   // 全選択ボタン
   $tog('BtnAll', isAllSelected);
@@ -1191,6 +1203,10 @@ function shouldDisplay(item) {
     return filters.VAN.KOHO;
   }
 
+  if (item.type === 'WC') {
+    return filters.OTHER.WC && map.getZoom() >= WC_SHOW_ZOOM;
+  }
+
   return false;
 }
 
@@ -1285,6 +1301,7 @@ function getMarkerEmoji(item) {
   if (item.type === 'SH3') return '🛺';
   if (item.type === 'PA') return '🅿️';
   if (item.type === 'WA') return '🚰';
+  if (item.type === 'WC') return '🚻';
   if (item.type === 'STAY') return '🛋️';
   if (item.type === 'KOHO') return '🔖';
   return '📍';
@@ -1466,6 +1483,10 @@ function showInfo(item, marker) {
   }
   else if (item.type === 'WA') {
     if (item.info) html += '<div class="info-row"><span class="info-label">情報:</span>' + item.info + '</div>';
+  }
+  else if (item.type === 'WC') {
+    if (item.info) html += '<div class="info-row"><span class="info-label">情報:</span>' + item.info + '</div>';
+    if (item.src) html += '<div class="info-row" style="color:#888;font-size:11px;">出典: ' + item.src + (item.src === 'OpenStreetMap' ? ' contributors' : '') + '</div>';
   }
   else if (item.type === 'STAY') {
     if (item.info) html += '<div class="info-row"><span class="info-label">情報:</span>' + item.info + '</div>';
