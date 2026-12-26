@@ -1399,9 +1399,37 @@ function updateMarkerCount() {
   }
 }
 
+// 地点データは誰でも追加できるので、埋め込む前に無害化する（2026-12-26）
+function _escHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// 表示用の文字列。元データにある赤字・太字の指定と文字コード（&#12316; など）だけは表示に反映する
+function _escText(s) {
+  return _escHtml(s)
+    .replace(/&lt;font color=&quot;(?:red|#ff0000)&quot;&gt;([\s\S]*?)&lt;\/font&gt;/g, '<span style="color:red">$1</span>')
+    .replace(/&lt;(\/?b)&gt;/g, '<$1>')
+    .replace(/&amp;(#\d{1,7};)/g, '&$1');
+}
+// リンク用。http(s) 以外（javascript: など）は空にする
+function _escUrl(u) {
+  u = String(u || '').trim().replace(/".*$/, '');  // 末尾に余分な " が付いたデータがある
+  return /^https?:\/\//i.test(u) ? _escHtml(u) : '';
+}
+// 情報窓に出す写し。文字列は無害化、URL は http(s) だけ残す。メモは表示側で無害化するので元のまま
+function _safeItem(raw) {
+  var o = {};
+  Object.keys(raw).forEach(function(k) {
+    var v = raw[k];
+    o[k] = (typeof v !== 'string' || k === 'memo') ? v : /url/i.test(k) ? _escUrl(v) : _escText(v);
+  });
+  return o;
+}
+
 function showInfo(item, marker) {
+  var mapUrl = _escUrl(getMapUrl(item));
+  item = _safeItem(item);
   let html = '<div class="info-popup">';
-  html += '<div class="title"><a href="' + getMapUrl(item) + '" class="popup-link" target="_blank">' + item.name + '</a></div>';
+  html += '<div class="title"><a href="' + mapUrl + '" class="popup-link" target="_blank">' + item.name + '</a></div>';
   
   if (item.type === 'RS') {
     html += '<div class="subtitle">' + item.address + '</div>';
@@ -1771,8 +1799,8 @@ function showSearchResult(place) {
     : 'https://www.google.com/maps?q=' + place.geometry.location.lat() + ',' + place.geometry.location.lng();
   infoWindow.setContent(
     '<div style="font-size:13px;">' +
-    '<a href="' + mapUrl + '" target="_blank" style="color:#1a73e8;font-weight:bold;text-decoration:none;">' + (place.name||'📍 この地点') + '</a><br>' +
-    '<span style="color:#666;font-size:12px;">' + (place.formatted_address||'') + '</span><br>' +
+    '<a href="' + _escUrl(mapUrl) + '" target="_blank" style="color:#1a73e8;font-weight:bold;text-decoration:none;">' + _escHtml(place.name||'📍 この地点') + '</a><br>' +
+    '<span style="color:#666;font-size:12px;">' + _escHtml(place.formatted_address) + '</span><br>' +
     (isMaster ? '<button onclick="showAddForm()" style="margin-top:6px;padding:5px 10px;background:#34a853;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:bold;">📌 登録</button>' : '') +
     '</div>'
   );
@@ -1841,8 +1869,8 @@ function showAddForm() {
   var div = document.createElement('div');
   div.className = 'add-popup';
   div.innerHTML =
-    '<a href="' + mapUrl + '" target="_blank" style="color:#1a73e8;font-weight:bold;text-decoration:none;">' + (place.name||'📍 この地点') + '</a><br>' +
-    '<span style="color:#666;font-size:11px;">' + (place.formatted_address||'') + '</span>' +
+    '<a href="' + _escUrl(mapUrl) + '" target="_blank" style="color:#1a73e8;font-weight:bold;text-decoration:none;">' + _escHtml(place.name||'📍 この地点') + '</a><br>' +
+    '<span style="color:#666;font-size:11px;">' + _escHtml(place.formatted_address) + '</span>' +
     '<hr style="margin:6px 0;border:none;border-top:1px solid #eee;">' +
     (place.place_id ? '' : '<input type="text" id="reg-name" value="車泊候補" placeholder="名称">') +
     '<select id="reg-sheet-sel" onchange="onRegSheetChange()">' + sheetOpts + '</select>' +
