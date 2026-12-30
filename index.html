@@ -1750,10 +1750,21 @@ function forceReload(btn) {
     });
 }
 
+var _myLocMarker = null;  // 現在地の青い丸
 function getCurrentLocation() {
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(function(position) {
       const pos = { lat: position.coords.latitude, lng: position.coords.longitude };
+      if (!_myLocMarker) {
+        _myLocMarker = new google.maps.Marker({
+          map: map,
+          title: '現在地',
+          clickable: false,
+          zIndex: 9999,
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: '#1a73e8', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 }
+        });
+      }
+      _myLocMarker.setPosition(pos);
       map.setCenter(pos);
       map.setZoom(14);
     }, function() {
