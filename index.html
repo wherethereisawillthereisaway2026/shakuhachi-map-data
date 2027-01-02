@@ -1767,6 +1767,10 @@ function getCurrentLocation() {
       _myLocMarker.setPosition(pos);
       map.setCenter(pos);
       map.setZoom(14);
+      // 下のメニューに隠れていない部分の真ん中に現在地が来るよう、地図をずらす
+      var menuRect = document.querySelector('.bs-wrap').getBoundingClientRect();
+      var mapRect = map.getDiv().getBoundingClientRect();
+      if (menuRect.height && menuRect.width >= mapRect.width) map.panBy(0, Math.max(0, mapRect.bottom - menuRect.top) / 2);
     }, function() {
       alert('位置情報を取得できませんでした');
     });
